@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Best Practices · Azure SRE Agent Billing</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+  .bp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+  }
+  .bp {
+    padding: 22px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, rgba(30, 51, 94, 0.5), rgba(15, 31, 56, 0.4));
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s, border-color 0.25s;
+  }
+  .bp:hover { transform: translateY(-3px); border-color: var(--border-hi); }
+  .bp .head {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .bp .icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: grid; place-items: center;
+    font-size: 22px;
+    color: white;
+    background: linear-gradient(135deg, var(--azure-blue), var(--azure-purple));
+    box-shadow: 0 6px 16px rgba(0, 120, 212, 0.35);
+  }
+  .bp h3 { margin: 0; color: var(--text-hi); font-size: 17px; }
+  .bp .impact {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-lo); margin-top: 2px; font-weight: 700;
+  }
+  .bp p { margin: 0 0 12px; color: var(--text-md); font-size: 14px; }
+  .bp .how {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border);
+    font-size: 13px; color: var(--text-md);
+  }
+  .bp .how strong { color: var(--azure-blue-light); }
+
+  .bp.high-impact::before {
+    content: "HIGH IMPACT";
+    position: absolute; top: 12px; right: 12px;
+    font-size: 10px; letter-spacing: 0.16em; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px;
+    background: linear-gradient(135deg, var(--azure-teal), #7ff0d6);
+    color: #052e28;
+  }
+  .bp.watch::before {
+    content: "AVOID";
+    position: absolute; top: 12px; right: 12px;
+    font-size: 10px; letter-spacing: 0.16em; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px;
+    background: linear-gradient(135deg, var(--azure-red), #ff8c95);
+    color: white;
+  }
+
+  .checklist-final {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  @media (max-width: 700px) { .checklist-final { grid-template-columns: 1fr; } }
+  .check {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(0, 178, 148, 0.08);
+    border: 1px solid rgba(0, 178, 148, 0.25);
+    font-size: 14px;
+    color: var(--text-md);
+  }
+  .check .mark {
+    width: 22px; height: 22px; flex-shrink: 0;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--azure-teal), var(--azure-blue));
+    display: grid; place-items: center;
+    color: white; font-weight: 800; font-size: 13px;
+  }
+
+  .callout {
+    padding: 18px 22px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, rgba(0, 178, 148, 0.12), rgba(0, 120, 212, 0.08));
+    border: 1px solid rgba(0, 178, 148, 0.35);
+    margin-top: 24px;
+  }
+  .callout h4 { margin: 0 0 6px; color: var(--text-hi); font-size: 16px; }
+  .callout p { margin: 0; color: var(--text-md); font-size: 14px; }
+
+  .anti-list {
+    list-style: none; padding: 0; margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .anti-list li {
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(232, 17, 35, 0.3);
+    background: rgba(232, 17, 35, 0.06);
+    font-size: 14px;
+    color: var(--text-md);
+  }
+  .anti-list li strong { color: #ff8c95; display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">Az</div>
+    <span>Azure SRE Agent · Billing Toolkit</span>
+  </div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="animated-explainer.html">Animated Explainer</a>
+    <a href="budget-calculator.html">Budget Calculator</a>
+    <a href="best-practices.html" class="active">Best Practices</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero fade-up">
+    <span class="eyebrow">🛡️ Best Practices</span>
+    <h1>Keep your AAU consumption<br />predictable and boring.</h1>
+    <p class="lead">
+      A curated playbook of strategies — grounded in the official docs — for controlling
+      always-on cost, shaping active flow, and avoiding the classic footguns.
+    </p>
+  </section>
+
+  <!-- ============ CORE STRATEGIES ============ -->
+  <section class="section fade-up">
+    <p class="kicker">Cost optimization strategies</p>
+    <h2>Nine levers that actually move the bill</h2>
+    <p class="sub">Ranked by leverage on total AAU spend. Each includes the mechanic and how to apply it.</p>
+
+    <div class="bp-grid">
+
+      <div class="bp high-impact">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#00b294,#7ff0d6);color:#052e28;">🏗️</div>
+          <div>
+            <h3>Consolidate workloads under one agent</h3>
+            <div class="impact">Cuts always-on cost linearly</div>
+          </div>
+        </div>
+        <p>
+          Every agent burns <strong class="hi">4 AAU/hr</strong> just for existing — about
+          <strong class="hi">2,880 AAU/month</strong>. A single agent can monitor many resources
+          within its scope, so fewer agents = fewer baseline meters.
+        </p>
+        <div class="how">
+          <strong>How:</strong> Group services by team or scope. Prefer one agent covering an
+          app portfolio over one agent per microservice.
+        </div>
+      </div>
+
+      <div class="bp high-impact">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#0078d4,#50e6ff);">🔀</div>
+          <div>
+            <h3>Match the model to the workload</h3>
+            <div class="impact">Up to ~3× rate difference</div>
+          </div>
+        </div>
+        <p>
+          <strong class="hi">GPT 5.3 Codex / GPT 5.2</strong> cost ~35 AAU/1M input tokens vs
+          <strong class="hi">100</strong> for Claude Opus 4.6. Use Opus for complex incident RCA
+          where fewer, deeper steps offset the higher rate; use GPT for high-volume scheduled
+          checks and simple questions.
+        </p>
+        <div class="how">
+          <strong>How:</strong> Configure the provider at the <em>agent level</em> in
+          <em>Settings → Basics</em>. You can change it any time and compare results.
+        </div>
+      </div>
+
+      <div class="bp high-impact">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#e81123,#ff8c95);">🛑</div>
+          <div>
+            <h3>Delete unused agents (don't just stop)</h3>
+            <div class="impact">The only real kill switch</div>
+          </div>
+        </div>
+        <p>
+          <strong>Stop</strong> pauses active flow but <strong class="hi">always-on keeps billing</strong>.
+          <strong>Delete</strong> stops both — immediately. For agents you truly don't need, deletion
+          is the only way to zero out cost.
+        </p>
+        <div class="how">
+          <strong>How:</strong> In <code>sre.azure.com</code> → open agent → <em>Settings → Basics
+          → Delete agent</em>.
+        </div>
+      </div>
+
+      <div class="bp">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#8661c5,#c9b6ff);">🎯</div>
+          <div>
+            <h3>Set a monthly AAU cap</h3>
+            <div class="impact">Hard stop on active flow</div>
+          </div>
+        </div>
+        <p>
+          Sizing your allocation caps the worst-case active-flow bill. When the cap is hit the
+          agent goes <em>unavailable for chat and actions</em> until the next month — but
+          always-on continues.
+        </p>
+        <div class="how">
+          <strong>How:</strong> <em>Settings → Agent consumption → Change AAU allocation</em>.
+          Range: 500 – 1,000,000 AAU. Use the Budget Calculator to pick a starting value.
+        </div>
+      </div>
+
+      <div class="bp">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#ff8c00,#ffb900);">🎛️</div>
+          <div>
+            <h3>Filter incidents with response plans</h3>
+            <div class="impact">Cuts noise-driven active flow</div>
+          </div>
+        </div>
+        <p>
+          Without filtering, every Azure Monitor alert triggers work. Response plans filter by
+          severity, service, or keyword so the agent only investigates incidents that actually
+          matter.
+        </p>
+        <div class="how">
+          <strong>How:</strong> Create an incident response plan and scope it (e.g., only
+          <code>Sev 1 &amp; 2</code> for production services).
+        </div>
+      </div>
+
+      <div class="bp">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#00b294,#50e6ff);">🧠</div>
+          <div>
+            <h3>Add grounding context</h3>
+            <div class="impact">Fewer wasted tokens per task</div>
+          </div>
+        </div>
+        <p>
+          Skills, knowledge, and documents keep answers <em>concise and grounded</em>. Persistent
+          memory from past interactions compounds efficiency — Month 2 costs less than Month 1.
+        </p>
+        <div class="how">
+          <strong>How:</strong> Attach runbooks, past incident summaries, architecture docs.
+          Every reduction in tool calls = fewer AAUs.
+        </div>
+      </div>
+
+      <div class="bp">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#0078d4,#8661c5);">📆</div>
+          <div>
+            <h3>Batch work with scheduled tasks</h3>
+            <div class="impact">Predictable, capped active flow</div>
+          </div>
+        </div>
+        <p>
+          Instead of polling continuously or triggering on every event, schedule health checks
+          and compliance sweeps daily or weekly. Fewer runs, planned load, easier to forecast.
+        </p>
+        <div class="how">
+          <strong>How:</strong> Use <em>Schedule tasks</em> tab. Combine multiple checks into a
+          single scheduled run when they share context.
+        </div>
+      </div>
+
+      <div class="bp">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#ffb900,#00b294);">🧪</div>
+          <div>
+            <h3>Test in chat before automating</h3>
+            <div class="impact">Prevents runaway automations</div>
+          </div>
+        </div>
+        <p>
+          A misconfigured automation runs repeatedly and burns AAUs silently. Prove the prompt
+          works — and terminates — in interactive chat first.
+        </p>
+        <div class="how">
+          <strong>How:</strong> Use the Playground or a chat thread. Only promote to a
+          scheduled task or trigger after it behaves.
+        </div>
+      </div>
+
+      <div class="bp">
+        <div class="head">
+          <div class="icon" style="background:linear-gradient(135deg,#8661c5,#0078d4);">📊</div>
+          <div>
+            <h3>Watch the consumption dashboard</h3>
+            <div class="impact">Catch spikes on day 3, not day 30</div>
+          </div>
+        </div>
+        <p>
+          <em>Settings → Agent consumption</em> gives you a monthly limit view, a donut by
+          thread type (Chats · Incidents · Scheduled · Triggers), and a daily stacked bar.
+          A single day dominating the chart usually means a broken automation.
+        </p>
+        <div class="how">
+          <strong>How:</strong> For multi-agent fleets add <strong>Azure Cost Management</strong>
+          budgets and alerts at the resource-group level.
+        </div>
+      </div>
+
+    </div>
+
+    <div class="callout">
+      <h4>🎯 The 80/20 rule for SRE Agent cost</h4>
+      <p>
+        Most billing surprises come from <strong class="hi">(a) too many agents</strong> — always-on
+        adds up — and <strong class="hi">(b) an over-triggering automation on Opus</strong>. Fix
+        those two and you've solved most of the problem before you touch anything else.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ ANTI-PATTERNS ============ -->
+  <section class="section fade-up" style="animation-delay:0.1s">
+    <p class="kicker">Anti-patterns · avoid these</p>
+    <h2>Common ways teams overspend</h2>
+    <p class="sub">If any of these describe your setup, revisit them before your next invoice.</p>
+
+    <ul class="anti-list">
+      <li><strong>“One agent per microservice.”</strong>
+        Every extra agent adds ~2,880 AAU/month baseline. Consolidate by team, scope, or environment.
+      </li>
+      <li><strong>“Stopping the agent stops billing.”</strong>
+        Stop halts active flow only — always-on continues. Delete is the only true off switch.
+      </li>
+      <li><strong>“Opus for everything.”</strong>
+        Great for RCA, wasteful for scheduled disk-usage checks. Right-size the model per agent.
+      </li>
+      <li><strong>“No monthly cap set.”</strong>
+        The default lets active flow run to your Azure limits. Set an explicit AAU cap from day 1.
+      </li>
+      <li><strong>“Automation triggers on every alert.”</strong>
+        Without a response plan filter, low-severity noise becomes real spend fast.
+      </li>
+      <li><strong>“We'll build the memory later.”</strong>
+        Grounding docs, runbooks and skills reduce tokens per task <em>from the first run</em>.
+      </li>
+      <li><strong>“Nobody checks the consumption chart.”</strong>
+        A single misfiring automation can burn a month's cap in a day if unwatched.
+      </li>
+      <li><strong>“We forgot about pilot agents.”</strong>
+        POC agents left running after the pilot still bill 4 AAU/hr forever. Sweep and delete.
+      </li>
+    </ul>
+  </section>
+
+  <!-- ============ GOVERNANCE CHECKLIST ============ -->
+  <section class="section fade-up" style="animation-delay:0.2s">
+    <p class="kicker">30-minute governance checklist</p>
+    <h2>Ship this list to your platform team</h2>
+    <p class="sub">One-time setup that prevents 90% of billing surprises.</p>
+
+    <div class="checklist-final">
+      <div class="check"><div class="mark">1</div>Inventory agents · retire pilots and duplicates.</div>
+      <div class="check"><div class="mark">2</div>Pick a model per agent based on workload.</div>
+      <div class="check"><div class="mark">3</div>Set a monthly AAU allocation per agent (with buffer).</div>
+      <div class="check"><div class="mark">4</div>Attach response plans with severity/service filters.</div>
+      <div class="check"><div class="mark">5</div>Load runbooks, docs and skills as grounding context.</div>
+      <div class="check"><div class="mark">6</div>Batch health checks into scheduled tasks (daily/weekly).</div>
+      <div class="check"><div class="mark">7</div>Add Azure Cost Management budgets &amp; alerts.</div>
+      <div class="check"><div class="mark">8</div>Route audit logs to Application Insights for review.</div>
+      <div class="check"><div class="mark">9</div>Review the consumption dashboard weekly for spikes.</div>
+      <div class="check"><div class="mark">10</div>Document a delete policy for deprecated agents.</div>
+    </div>
+  </section>
+
+  <!-- ============ TL;DR ============ -->
+  <section class="section fade-up" style="animation-delay:0.3s">
+    <p class="kicker">TL;DR</p>
+    <h2>Two sentences to remember</h2>
+    <p style="font-size:16px; color:var(--text-md); margin-bottom:8px">
+      <strong class="hi">Always-on cost is the number of agents × 2,880 AAU/month</strong> — control
+      it by consolidating and deleting.
+      <strong class="hi">Active-flow cost is task-count × per-task AAU</strong> — control it with
+      model choice, response-plan filters, grounding context, and a hard monthly cap.
+    </p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+      <a href="budget-calculator.html" class="btn btn-primary">📊 Try the Budget Calculator</a>
+      <a href="animated-explainer.html" class="btn">🎬 Replay the animated explainer</a>
+      <a href="https://learn.microsoft.com/en-us/azure/sre-agent/pricing-billing" target="_blank" rel="noopener" class="btn btn-ghost">📖 Read the official docs</a>
+    </div>
+  </section>
+
+  <div class="footer">
+    Best practices summarized from the official
+    <a href="https://learn.microsoft.com/en-us/azure/sre-agent/pricing-billing" target="_blank" rel="noopener">
+      Azure SRE Agent pricing &amp; billing</a> guidance. Always verify against the current docs before
+    making decisions.
+  </div>
+</main>
+
+</body>
+</html>

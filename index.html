@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Azure SRE Agent · Billing Toolkit</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">Az</div>
+    <span>Azure SRE Agent · Billing Toolkit</span>
+  </div>
+  <nav>
+    <a href="index.html" class="active">Home</a>
+    <a href="animated-explainer.html">Animated Explainer</a>
+    <a href="budget-calculator.html">Budget Calculator</a>
+    <a href="best-practices.html">Best Practices</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="hero fade-up">
+    <span class="eyebrow">⚡ AAU-Based Billing · Grounded in official docs</span>
+    <h1>Understand Azure SRE Agent<br />billing without the guesswork.</h1>
+    <p class="lead">
+      Interactive tools to make sense of <strong class="hi">Azure Agent Units (AAUs)</strong>,
+      always-on vs. active flow, model rate cards, and monthly spending limits — so you can
+      size, budget, and govern your SRE agent fleet with confidence.
+    </p>
+  </section>
+
+  <section class="card-grid">
+    <a class="card fade-up" href="animated-explainer.html" style="animation-delay:0.05s">
+      <div class="icon" style="background:linear-gradient(135deg,#0078d4,#50e6ff);">🎬</div>
+      <div class="tags">
+        <span class="tag">Visual story</span>
+        <span class="tag">Animated</span>
+      </div>
+      <h3>Animated Explainer</h3>
+      <p>
+        A step-by-step visual walk-through of the AAU billing model — always-on flow, active
+        flow, token metering, model rates, and monthly limits — with animations that make each
+        concept click.
+      </p>
+      <span class="cta">Watch the story →</span>
+    </a>
+
+    <a class="card fade-up" href="budget-calculator.html" style="animation-delay:0.15s">
+      <div class="icon" style="background:linear-gradient(135deg,#8661c5,#c9b6ff);">📊</div>
+      <div class="tags">
+        <span class="tag">Interactive sliders</span>
+        <span class="tag">Live formulas</span>
+      </div>
+      <h3>Budget Calculator</h3>
+      <p>
+        Size your monthly AAU allocation from real numbers. Adjust agent count, task mix, and
+        model choice — instantly see always-on cost, active flow cost, and the recommended
+        monthly AAU limit with a safety buffer.
+      </p>
+      <span class="cta">Open the calculator →</span>
+    </a>
+
+    <a class="card fade-up" href="best-practices.html" style="animation-delay:0.25s">
+      <div class="icon" style="background:linear-gradient(135deg,#00b294,#7ff0d6);">🛡️</div>
+      <div class="tags">
+        <span class="tag">Cost optimization</span>
+        <span class="tag">Governance</span>
+      </div>
+      <h3>Best Practices</h3>
+      <p>
+        A curated checklist of strategies — from adding grounding context and filtering
+        incidents to consolidating workloads and setting hard spending limits — that keep your
+        AAU consumption predictable.
+      </p>
+      <span class="cta">See the playbook →</span>
+    </a>
+  </section>
+
+  <section class="section fade-up" style="animation-delay:0.35s">
+    <p class="kicker">The one-liner</p>
+    <h2>Two charges. One unit. Full control.</h2>
+    <p class="sub">
+      Azure SRE Agent bills in <strong class="hi">AAUs (Azure Agent Units)</strong> — a
+      standardized measure of agentic processing shared across all prebuilt Azure agents. Your
+      monthly bill combines two components:
+    </p>
+
+    <div class="card-grid" style="margin-top:16px">
+      <div class="card">
+        <div class="icon" style="background:linear-gradient(135deg,#ff8c00,#ffb900);">⏱️</div>
+        <h3>Always-on flow · fixed</h3>
+        <p>
+          <strong class="hi">4 AAUs per agent-hour</strong>, billed from the moment the agent is
+          created until it is deleted — regardless of whether it's processing work. Stopping the
+          agent does <em>not</em> stop always-on charges; only deleting it does.
+        </p>
+        <span class="pill orange">≈ 2,880 AAUs / month per agent</span>
+      </div>
+
+      <div class="card">
+        <div class="icon" style="background:linear-gradient(135deg,#00b294,#50e6ff);">⚙️</div>
+        <h3>Active flow · variable</h3>
+        <p>
+          Consumed whenever the agent is actively processing — chat, incidents, scheduled tasks,
+          triggers. Metered from LLM tokens (input, output, cache read, cache write) at
+          <strong class="hi">per-model AAU rates</strong>. Waiting time is free.
+        </p>
+        <span class="pill teal">Set a monthly AAU cap · min 500, max 1,000,000</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    Built as a companion visualisation to the official
+    <a href="https://learn.microsoft.com/en-us/azure/sre-agent/pricing-billing" target="_blank" rel="noopener">
+      Azure SRE Agent pricing &amp; billing documentation</a>.
+    Always verify rates and quotas against the docs and the
+    <a href="https://azure.microsoft.com/pricing/details/sre-agent/" target="_blank" rel="noopener">Azure pricing calculator</a> before making decisions.
+    <br /><strong>Not an official Microsoft product page.</strong>
+  </div>
+</main>
+
+</body>
+</html>

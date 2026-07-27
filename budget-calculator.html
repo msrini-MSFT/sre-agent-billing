@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Budget Calculator · Azure SRE Agent Billing</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 24px;
+    margin-top: 32px;
+  }
+  @media (max-width: 960px) { .calc-grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, rgba(30, 51, 94, 0.5), rgba(15, 31, 56, 0.4));
+    backdrop-filter: blur(6px);
+  }
+  .panel h2 { margin: 0 0 4px; color: var(--text-hi); font-size: 20px; }
+  .panel .lead { color: var(--text-lo); font-size: 13px; margin: 0 0 20px; }
+
+  /* Field groups */
+  .fieldset {
+    padding: 16px;
+    border-radius: var(--radius-md);
+    background: rgba(10, 22, 40, 0.4);
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .fieldset h4 {
+    margin: 0 0 12px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--azure-blue-light);
+  }
+  .field {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    flex: 1;
+    color: var(--text-md);
+    font-size: 14px;
+  }
+  .field label small {
+    display: block; color: var(--text-lo); font-size: 12px; margin-top: 2px;
+  }
+  .field input[type="number"], .field select {
+    width: 110px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(10, 22, 40, 0.6);
+    color: var(--text-hi);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    text-align: right;
+  }
+  .field select { width: auto; text-align: left; font-family: var(--font-sans); }
+  .field input[type="number"]:focus, .field select:focus {
+    outline: 2px solid var(--azure-blue-light);
+    border-color: transparent;
+  }
+  .field-slider {
+    display: block;
+    margin-bottom: 16px;
+  }
+  .field-slider .row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .field-slider .row .label { color: var(--text-md); font-size: 14px; }
+  .field-slider .row .val {
+    font-family: var(--font-mono);
+    color: var(--azure-blue-light);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .field-slider .row .label small {
+    display: block; color: var(--text-lo); font-size: 12px; margin-top: 2px;
+  }
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    background: transparent;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--azure-blue), var(--azure-purple));
+  }
+  input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--azure-blue), var(--azure-purple));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 50%;
+    margin-top: -6px;
+    box-shadow: 0 2px 8px rgba(80, 230, 255, 0.6);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(80, 230, 255, 0.6);
+    cursor: pointer;
+    border: none;
+  }
+
+  /* Result cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    padding: 16px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(160deg, rgba(30, 51, 94, 0.6), rgba(15, 31, 56, 0.5));
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--azure-blue), var(--azure-blue-light));
+  }
+  .kpi.warn::before { background: linear-gradient(90deg, var(--azure-orange), var(--azure-yellow)); }
+  .kpi.good::before { background: linear-gradient(90deg, var(--azure-teal), #7ff0d6); }
+  .kpi .lbl {
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-lo);
+    margin-bottom: 6px;
+  }
+  .kpi .num {
+    font-size: 26px;
+    font-family: var(--font-mono);
+    color: var(--text-hi);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .kpi .num small {
+    font-size: 12px;
+    color: var(--text-lo);
+    font-weight: 400;
+    margin-left: 4px;
+  }
+  .kpi .sub { font-size: 12px; color: var(--text-lo); margin-top: 4px; }
+
+  .breakdown {
+    padding: 16px;
+    border-radius: var(--radius-md);
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-md);
+    line-height: 1.9;
+  }
+  .breakdown .lbl { color: var(--text-lo); }
+  .breakdown .val { color: var(--azure-blue-light); }
+  .breakdown .sep {
+    border-top: 1px dashed var(--border);
+    margin: 8px 0;
+  }
+  .breakdown .total {
+    display: flex; justify-content: space-between;
+    font-size: 15px; color: var(--text-hi);
+    font-weight: 700;
+    padding-top: 4px;
+  }
+
+  /* Stacked bar */
+  .stacked {
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(10, 22, 40, 0.5);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    margin-bottom: 8px;
+  }
+  .stacked .seg {
+    height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 12px; font-weight: 700;
+    transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .stacked .seg.always { background: linear-gradient(90deg, var(--azure-orange), var(--azure-yellow)); }
+  .stacked .seg.active { background: linear-gradient(90deg, var(--azure-blue), var(--azure-purple)); }
+  .stacked .seg.buffer { background: linear-gradient(90deg, var(--azure-teal), #7ff0d6); }
+
+  .stack-legend {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    font-size: 12px; color: var(--text-md);
+  }
+  .stack-legend .sw {
+    display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+    margin-right: 6px; vertical-align: middle;
+  }
+
+  /* Warnings */
+  .warn-box {
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(232, 17, 35, 0.4);
+    background: rgba(232, 17, 35, 0.08);
+    color: #ffbcc1;
+    font-size: 13.5px;
+    margin-top: 12px;
+    display: none;
+  }
+  .warn-box.show { display: block; animation: fadeInUp 0.4s ease both; }
+  .warn-box strong { color: white; }
+
+  .info-box {
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(0, 178, 148, 0.35);
+    background: rgba(0, 178, 148, 0.08);
+    color: #b6f0e0;
+    font-size: 13.5px;
+    margin-top: 12px;
+  }
+
+  /* Task rows */
+  .task-row {
+    display: grid;
+    grid-template-columns: 1fr 100px 100px;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .task-row .name { color: var(--text-md); font-size: 14px; }
+  .task-row .name small { display: block; color: var(--text-lo); font-size: 12px; }
+  .task-row input {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(10, 22, 40, 0.6);
+    color: var(--text-hi);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    text-align: right;
+    width: 100%;
+  }
+  .task-row .cost {
+    text-align: right;
+    font-family: var(--font-mono);
+    color: var(--azure-blue-light);
+    font-size: 13px;
+  }
+
+  .divider {
+    height: 1px; background: var(--border); margin: 24px 0;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">Az</div>
+    <span>Azure SRE Agent · Billing Toolkit</span>
+  </div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="animated-explainer.html">Animated Explainer</a>
+    <a href="budget-calculator.html" class="active">Budget Calculator</a>
+    <a href="best-practices.html">Best Practices</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero fade-up">
+    <span class="eyebrow">📊 Budget Calculator</span>
+    <h1>Size your monthly AAU allocation<br />from real numbers.</h1>
+    <p class="lead">
+      Adjust the fleet, task mix and model — see always-on cost, active flow cost, and the
+      recommended monthly AAU limit with a safety buffer. All formulas are live.
+    </p>
+  </section>
+
+  <div class="calc-grid">
+
+    <!-- ============ INPUTS ============ -->
+    <section class="panel fade-up">
+      <h2>⚙️ Configure your fleet</h2>
+      <p class="lead">Change any input; results update instantly.</p>
+
+      <!-- Fleet -->
+      <div class="fieldset">
+        <h4>Fleet</h4>
+        <div class="field-slider">
+          <div class="row">
+            <div class="label">Number of SRE agents<small>Each agent = a separate always-on meter (4 AAU/hr)</small></div>
+            <div class="val"><span id="valAgents">1</span></div>
+          </div>
+          <input type="range" id="agents" min="1" max="20" value="1" step="1" />
+        </div>
+        <div class="field-slider">
+          <div class="row">
+            <div class="label">Hours per month per agent<small>Full month = 720 h · stop or delete to reduce</small></div>
+            <div class="val"><span id="valHours">720</span> h</div>
+          </div>
+          <input type="range" id="hours" min="24" max="744" value="720" step="1" />
+        </div>
+      </div>
+
+      <!-- Model -->
+      <div class="fieldset">
+        <h4>Model provider</h4>
+        <div class="field">
+          <label>Model per agent<small>Sets AAU rates for all four token types</small></label>
+          <select id="model">
+            <option value="opus">Claude Opus 4.6</option>
+            <option value="gpt53" selected>GPT 5.3 Codex</option>
+            <option value="gpt52">GPT 5.2</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Task mix -->
+      <div class="fieldset">
+        <h4>Monthly task mix (per agent)</h4>
+        <div class="task-row">
+          <div class="name">Quick questions<small>~20K in · ~2K out · ~15K CR · ~5K CW</small></div>
+          <input type="number" id="cntQuick" min="0" value="200" />
+          <div class="cost" id="costQuick">0</div>
+        </div>
+        <div class="task-row">
+          <div class="name">Incident investigations<small>~200K in · ~15K out · ~150K CR · ~50K CW</small></div>
+          <input type="number" id="cntIncident" min="0" value="40" />
+          <div class="cost" id="costIncident">0</div>
+        </div>
+        <div class="task-row">
+          <div class="name">Full remediations<small>~500K in · ~40K out · ~400K CR · ~100K CW</small></div>
+          <input type="number" id="cntRemediation" min="0" value="5" />
+          <div class="cost" id="costRemediation">0</div>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-lo);margin:4px 0 0">
+          Counts are <em>per agent, per month</em>. Token profiles from the official docs.
+        </p>
+      </div>
+
+      <!-- Buffer -->
+      <div class="fieldset">
+        <h4>Safety buffer &amp; conversion</h4>
+        <div class="field-slider">
+          <div class="row">
+            <div class="label">Buffer % applied to active flow<small>Cushion for spikes when sizing your cap</small></div>
+            <div class="val"><span id="valBuffer">15</span>%</div>
+          </div>
+          <input type="range" id="buffer" min="0" max="50" value="15" step="5" />
+        </div>
+        <div class="field">
+          <label>Your contract rate<small>Optional. Enter $ per AAU if you know it — for a $ estimate.</small></label>
+          <input type="number" id="usdPerAau" min="0" step="0.001" value="0" />
+        </div>
+        <p style="font-size:12.5px;color:var(--text-lo);margin:4px 0 0">
+          Azure doesn't publish a fixed $/AAU rate — check the
+          <a href="https://azure.microsoft.com/pricing/details/sre-agent/" target="_blank" rel="noopener">
+            Azure pricing calculator</a> for your region.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section class="panel fade-up" style="animation-delay:0.1s">
+      <h2>📈 Your monthly AAU picture</h2>
+      <p class="lead">Recommended limit shown as “sized” — set this in <em>Settings → Agent consumption</em>.</p>
+
+      <div class="kpi-grid">
+        <div class="kpi warn">
+          <div class="lbl">Always-on flow</div>
+          <div class="num" id="kpiAlways">0<small>AAU</small></div>
+          <div class="sub" id="subAlways">fleet baseline</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Active flow (est.)</div>
+          <div class="num" id="kpiActive">0<small>AAU</small></div>
+          <div class="sub" id="subActive">from task mix</div>
+        </div>
+        <div class="kpi good">
+          <div class="lbl">Recommended AAU cap</div>
+          <div class="num" id="kpiCap">0<small>AAU</small></div>
+          <div class="sub">active flow × (1 + buffer)</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Total monthly AAUs</div>
+          <div class="num" id="kpiTotal">0<small>AAU</small></div>
+          <div class="sub">always-on + capped active</div>
+        </div>
+      </div>
+
+      <div class="stacked" id="stacked">
+        <div class="seg always" style="width:0%"><span id="segAlways">Always-on</span></div>
+        <div class="seg active" style="width:0%"><span id="segActive">Active</span></div>
+        <div class="seg buffer" style="width:0%"><span id="segBuffer">Buffer</span></div>
+      </div>
+      <div class="stack-legend">
+        <span><span class="sw" style="background:var(--azure-orange)"></span>Always-on</span>
+        <span><span class="sw" style="background:var(--azure-blue)"></span>Active flow (est.)</span>
+        <span><span class="sw" style="background:var(--azure-teal)"></span>Safety buffer</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="breakdown" id="breakdown">
+        <!-- filled by JS -->
+      </div>
+
+      <div class="warn-box" id="warnCap">
+        ⚠️ <strong>Cap out of range.</strong> The recommended active-flow cap must be between
+        <strong>500</strong> and <strong>1,000,000</strong> AAUs. Adjust task counts, buffer, or
+        split workloads across more agents.
+      </div>
+
+      <div class="warn-box" id="warnAlways">
+        ⚠️ <strong>Always-on dominates your bill.</strong> Consider consolidating workloads into
+        fewer agents — each additional agent adds ~2,880 AAUs/month even when idle.
+      </div>
+
+      <div class="info-box" id="infoUsd" style="display:none">
+        💵 At your contract rate of <strong id="rateEcho">$0/AAU</strong>, this fleet costs about
+        <strong id="usdTotal">$0</strong>/month worst-case
+        (<span id="usdAlways">$0</span> always-on + <span id="usdActive">$0</span> active flow at cap).
+      </div>
+    </section>
+  </div>
+
+  <!-- Rate card reference -->
+  <section class="section fade-up" style="animation-delay:0.2s">
+    <p class="kicker">Reference</p>
+    <h2>AAU rate card (per 1M tokens)</h2>
+    <p class="sub">Configure the provider on the agent. Rates set by Azure; may change as new models release.</p>
+    <table class="data">
+      <thead>
+        <tr><th>Model</th><th>Input</th><th>Output</th><th>Cache read</th><th>Cache write</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Claude Opus 4.6</td><td class="num">100</td><td class="num">500</td><td class="num">10</td><td class="num">125</td></tr>
+        <tr><td>GPT 5.3 Codex</td><td class="num">35</td><td class="num">280</td><td class="num">3.5</td><td class="num">0</td></tr>
+        <tr><td>GPT 5.2</td><td class="num">35</td><td class="num">280</td><td class="num">3.5</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="footer">
+    Formulas derived from the official
+    <a href="https://learn.microsoft.com/en-us/azure/sre-agent/pricing-billing" target="_blank" rel="noopener">
+      Azure SRE Agent pricing &amp; billing</a> documentation. Task token profiles are the docs' own
+    example numbers — your actual usage will vary. Always sanity-check against the
+    <a href="https://azure.microsoft.com/pricing/details/sre-agent/" target="_blank" rel="noopener">Azure pricing calculator</a>.
+  </div>
+</main>
+
+<script>
+  // ------- Constants (from Azure SRE Agent docs) -------
+  const ALWAYS_ON_AAU_PER_HOUR = 4;
+  const CAP_MIN = 500;
+  const CAP_MAX = 1_000_000;
+
+  // Rates per 1M tokens
+  const MODELS = {
+    opus:  { name: "Claude Opus 4.6", i: 100, o: 500, cr: 10,  cw: 125 },
+    gpt53: { name: "GPT 5.3 Codex",   i: 35,  o: 280, cr: 3.5, cw: 0   },
+    gpt52: { name: "GPT 5.2",         i: 35,  o: 280, cr: 3.5, cw: 0   }
+  };
+
+  // Task profiles: tokens in millions
+  const TASKS = {
+    quick:       { name: "Quick question",         i: 0.020, o: 0.002, cr: 0.015, cw: 0.005 },
+    incident:    { name: "Incident investigation", i: 0.200, o: 0.015, cr: 0.150, cw: 0.050 },
+    remediation: { name: "Full remediation",       i: 0.500, o: 0.040, cr: 0.400, cw: 0.100 }
+  };
+
+  // ------- Helpers -------
+  const $ = id => document.getElementById(id);
+  const fmt = n => Math.round(n).toLocaleString();
+  const fmt1 = n => (Math.round(n * 10) / 10).toLocaleString();
+  const fmtUSD = n => "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function taskAaus(task, model) {
+    return task.i * model.i + task.o * model.o + task.cr * model.cr + task.cw * model.cw;
+  }
+
+  // ------- Wire up sliders that echo values -------
+  const echoes = [
+    ["agents", "valAgents"],
+    ["hours", "valHours"],
+    ["buffer", "valBuffer"]
+  ];
+  echoes.forEach(([k, v]) => {
+    $(k).addEventListener("input", () => { $(v).textContent = $(k).value; recalc(); });
+  });
+  ["model", "cntQuick", "cntIncident", "cntRemediation", "usdPerAau"]
+    .forEach(id => $(id).addEventListener("input", recalc));
+
+  // ------- Main calculation -------
+  function recalc() {
+    const agents = +$("agents").value;
+    const hours = +$("hours").value;
+    const modelKey = $("model").value;
+    const model = MODELS[modelKey];
+    const bufferPct = +$("buffer").value / 100;
+
+    const cntQ = Math.max(0, +$("cntQuick").value || 0);
+    const cntI = Math.max(0, +$("cntIncident").value || 0);
+    const cntR = Math.max(0, +$("cntRemediation").value || 0);
+
+    // Per-task AAUs (for current model)
+    const perQ = taskAaus(TASKS.quick, model);
+    const perI = taskAaus(TASKS.incident, model);
+    const perR = taskAaus(TASKS.remediation, model);
+
+    // Per-agent monthly active flow
+    const activePerAgent = cntQ * perQ + cntI * perI + cntR * perR;
+    const activeTotal = activePerAgent * agents;
+
+    // Always-on (all agents, given hours)
+    const alwaysTotal = ALWAYS_ON_AAU_PER_HOUR * hours * agents;
+
+    // Recommended cap = active + buffer (per fleet)
+    const bufferAAU = activeTotal * bufferPct;
+    const cap = activeTotal + bufferAAU;
+
+    const total = alwaysTotal + cap;
+
+    // Echo per-task costs (per single task, for the mix panel)
+    $("costQuick").textContent = fmt1(perQ) + " AAU";
+    $("costIncident").textContent = fmt1(perI) + " AAU";
+    $("costRemediation").textContent = fmt1(perR) + " AAU";
+
+    // KPIs
+    $("kpiAlways").innerHTML = fmt(alwaysTotal) + '<small>AAU</small>';
+    $("subAlways").textContent = agents + " agent" + (agents > 1 ? "s" : "") +
+      " × " + ALWAYS_ON_AAU_PER_HOUR + " × " + hours + " h";
+
+    $("kpiActive").innerHTML = fmt(activeTotal) + '<small>AAU</small>';
+    $("subActive").textContent = "task mix × " + model.name + " rates";
+
+    $("kpiCap").innerHTML = fmt(cap) + '<small>AAU</small>';
+    $("kpiTotal").innerHTML = fmt(total) + '<small>AAU</small>';
+
+    // Stacked bar
+    const denom = Math.max(1, alwaysTotal + activeTotal + bufferAAU);
+    const pctA = (alwaysTotal / denom) * 100;
+    const pctB = (activeTotal / denom) * 100;
+    const pctC = (bufferAAU / denom) * 100;
+    const stacked = $("stacked");
+    stacked.querySelector(".seg.always").style.width = pctA + "%";
+    stacked.querySelector(".seg.active").style.width = pctB + "%";
+    stacked.querySelector(".seg.buffer").style.width = pctC + "%";
+    $("segAlways").textContent = pctA > 8 ? Math.round(pctA) + "%" : "";
+    $("segActive").textContent = pctB > 8 ? Math.round(pctB) + "%" : "";
+    $("segBuffer").textContent = pctC > 8 ? Math.round(pctC) + "%" : "";
+
+    // Breakdown
+    $("breakdown").innerHTML = `
+      <div><span class="lbl">Always-on:</span> ${agents} × ${ALWAYS_ON_AAU_PER_HOUR} AAU/hr × ${hours} h = <span class="val">${fmt(alwaysTotal)} AAU</span></div>
+      <div><span class="lbl">Quick × ${cntQ}:</span> ${fmt1(perQ)} × ${cntQ} × ${agents} = <span class="val">${fmt(cntQ * perQ * agents)} AAU</span></div>
+      <div><span class="lbl">Incident × ${cntI}:</span> ${fmt1(perI)} × ${cntI} × ${agents} = <span class="val">${fmt(cntI * perI * agents)} AAU</span></div>
+      <div><span class="lbl">Remediation × ${cntR}:</span> ${fmt1(perR)} × ${cntR} × ${agents} = <span class="val">${fmt(cntR * perR * agents)} AAU</span></div>
+      <div><span class="lbl">Active flow subtotal:</span> <span class="val">${fmt(activeTotal)} AAU</span></div>
+      <div><span class="lbl">Safety buffer (${(bufferPct * 100).toFixed(0)}%):</span> <span class="val">${fmt(bufferAAU)} AAU</span></div>
+      <div class="sep"></div>
+      <div class="total"><span>Monthly total (worst-case)</span><span>${fmt(total)} AAU</span></div>
+    `;
+
+    // Warnings
+    const warnCap = $("warnCap");
+    if (cap > 0 && (cap < CAP_MIN || cap > CAP_MAX)) warnCap.classList.add("show");
+    else warnCap.classList.remove("show");
+
+    const warnAlways = $("warnAlways");
+    if (activeTotal > 0 && alwaysTotal / (alwaysTotal + activeTotal) > 0.6) warnAlways.classList.add("show");
+    else warnAlways.classList.remove("show");
+
+    // Optional USD
+    const rate = +$("usdPerAau").value || 0;
+    const infoUsd = $("infoUsd");
+    if (rate > 0) {
+      infoUsd.style.display = "block";
+      $("rateEcho").textContent = "$" + rate.toFixed(3) + "/AAU";
+      $("usdAlways").textContent = fmtUSD(alwaysTotal * rate);
+      $("usdActive").textContent = fmtUSD(cap * rate);
+      $("usdTotal").textContent = fmtUSD(total * rate);
+    } else {
+      infoUsd.style.display = "none";
+    }
+  }
+
+  recalc();
+</script>
+
+</body>
+</html>

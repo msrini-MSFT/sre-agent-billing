@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Animated Explainer · Azure SRE Agent Billing</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+  /* ------- Scene player ------- */
+  .stage {
+    position: relative;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, rgba(30, 51, 94, 0.5), rgba(10, 22, 40, 0.6));
+    min-height: 560px;
+    padding: 40px 32px 90px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .scene {
+    display: none;
+    animation: fadeInUp 0.55s ease both;
+  }
+  .scene.active { display: block; }
+
+  .scene .scene-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--azure-blue), var(--azure-purple));
+    color: white; font-weight: 700; font-size: 18px;
+    box-shadow: 0 4px 12px rgba(0, 120, 212, 0.4);
+    margin-bottom: 14px;
+  }
+  .scene h2 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 3.5vw, 34px);
+    color: var(--text-hi);
+    letter-spacing: -0.01em;
+  }
+  .scene .subtitle {
+    color: var(--text-lo);
+    margin: 0 0 28px;
+    font-size: 15px;
+  }
+
+  /* Controls */
+  .controls {
+    position: absolute;
+    bottom: 20px; left: 0; right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    gap: 12px;
+  }
+  .scene-dots {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .scene-dots button {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(140, 170, 220, 0.25);
+    cursor: pointer;
+    transition: all 0.25s;
+    padding: 0;
+  }
+  .scene-dots button.active {
+    background: var(--azure-blue-light);
+    transform: scale(1.4);
+    box-shadow: 0 0 12px rgba(80, 230, 255, 0.6);
+  }
+  .scene-dots button:hover:not(.active) { background: rgba(140, 170, 220, 0.5); }
+
+  /* Scene-specific canvases */
+
+  /* Scene 1 · AAU coin */
+  .coin-stage {
+    display: flex; align-items: center; justify-content: space-around;
+    flex-wrap: wrap; gap: 40px;
+    padding: 20px 0;
+  }
+  .coin {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 30%, #ffe57a, #ff8c00 50%, #b45f00 100%);
+    display: grid; place-items: center;
+    color: white; font-weight: 800; font-size: 34px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    box-shadow:
+      inset 0 -8px 20px rgba(0, 0, 0, 0.35),
+      inset 0 8px 20px rgba(255, 255, 255, 0.3),
+      0 12px 32px rgba(255, 140, 0, 0.4);
+    animation: floaty 3s ease-in-out infinite;
+    position: relative;
+  }
+  .coin::after {
+    content: "AAU";
+    position: absolute; bottom: 22px;
+    font-size: 12px; letter-spacing: 0.2em;
+    opacity: 0.85;
+  }
+  .coin-facts { max-width: 420px; }
+  .coin-facts ul { padding-left: 18px; margin: 12px 0; }
+  .coin-facts li { margin: 8px 0; }
+
+  /* Scene 2 · Always-on meter */
+  .meter-stage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: center;
+  }
+  @media (max-width: 720px) { .meter-stage { grid-template-columns: 1fr; } }
+
+  .clock {
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    border: 4px solid rgba(255, 140, 0, 0.4);
+    background: radial-gradient(circle, rgba(255, 140, 0, 0.12), transparent 60%);
+    display: grid; place-items: center;
+    margin: 0 auto;
+    position: relative;
+  }
+  .clock::before {
+    content: "";
+    position: absolute; inset: 12px;
+    border-radius: 50%;
+    border: 2px dashed rgba(255, 140, 0, 0.3);
+    animation: spin 20s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .clock .rate {
+    text-align: center;
+  }
+  .clock .rate .num {
+    font-size: 48px; font-weight: 800;
+    color: var(--azure-orange);
+    line-height: 1;
+  }
+  .clock .rate .unit {
+    font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-lo); margin-top: 6px;
+  }
+
+  .meter-facts .row {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .meter-facts .row .k { color: var(--text-lo); font-size: 13px; flex: 1; }
+  .meter-facts .row .v { color: var(--text-hi); font-family: var(--font-mono); }
+
+  /* Scene 3 · Token flow */
+  .token-flow {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+  @media (max-width: 900px) {
+    .token-flow {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .token-flow .arrow { transform: rotate(90deg); }
+  }
+  .token-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    background: rgba(15, 31, 56, 0.5);
+    text-align: center;
+  }
+  .token-box .head {
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-lo); margin-bottom: 8px;
+  }
+  .token-box .body {
+    color: var(--text-hi); font-weight: 600; font-size: 15px;
+  }
+  .token-list {
+    display: flex; flex-direction: column; gap: 6px; margin-top: 10px;
+    font-size: 13px; color: var(--text-md);
+  }
+  .arrow {
+    font-size: 26px; color: var(--azure-blue-light);
+    text-align: center;
+    animation: nudge 1.4s ease-in-out infinite;
+  }
+  @keyframes nudge {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(6px); }
+  }
+
+  .packets {
+    position: relative;
+    height: 40px;
+    margin: 20px 0 0;
+    border-radius: 999px;
+    background: rgba(80, 230, 255, 0.06);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .packet {
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    animation: fly 3.2s linear infinite;
+  }
+  .packet.i { background: linear-gradient(135deg, #50e6ff, #0078d4); animation-delay: 0s; top: 8px; }
+  .packet.o { background: linear-gradient(135deg, #ffb900, #ff8c00); animation-delay: 0.8s; top: 8px; }
+  .packet.cr { background: linear-gradient(135deg, #7ff0d6, #00b294); animation-delay: 1.6s; top: 8px; }
+  .packet.cw { background: linear-gradient(135deg, #c9b6ff, #8661c5); animation-delay: 2.4s; top: 8px; }
+  @keyframes fly {
+    0% { left: -30px; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { left: calc(100% + 30px); opacity: 0; }
+  }
+
+  /* Scene 4 · Rate cards */
+  .rate-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .rate-card {
+    padding: 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, rgba(30, 51, 94, 0.45), rgba(15, 31, 56, 0.4));
+  }
+  .rate-card h4 { margin: 0 0 12px; color: var(--text-hi); font-size: 16px; }
+  .rate-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 14px;
+  }
+  .rate-row:last-child { border-bottom: none; }
+  .rate-row .k { color: var(--text-md); }
+  .rate-row .v { font-family: var(--font-mono); color: var(--azure-blue-light); }
+
+  /* Scene 5 · Task cost bars */
+  .task-bars { display: flex; flex-direction: column; gap: 14px; }
+  .task-bar {
+    display: grid;
+    grid-template-columns: 200px 1fr 90px;
+    gap: 14px;
+    align-items: center;
+  }
+  @media (max-width: 700px) {
+    .task-bar { grid-template-columns: 1fr; }
+  }
+  .task-bar .name { color: var(--text-hi); font-weight: 600; }
+  .task-bar .name small { display: block; color: var(--text-lo); font-weight: 400; font-size: 12px; margin-top: 2px; }
+  .task-bar .bar {
+    height: 22px;
+    border-radius: 999px;
+    background: rgba(80, 230, 255, 0.08);
+    overflow: hidden;
+    position: relative;
+  }
+  .task-bar .fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--azure-blue) 0%, var(--azure-purple) 100%);
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 0 12px rgba(80, 230, 255, 0.35);
+  }
+  .task-bar .val {
+    text-align: right;
+    font-family: var(--font-mono);
+    color: var(--azure-blue-light);
+    font-weight: 600;
+  }
+
+  /* Scene 6 · Month journey */
+  .month-container { display: flex; flex-direction: column; gap: 22px; }
+  .month-bar {
+    position: relative;
+    height: 60px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: rgba(15, 31, 56, 0.5);
+    overflow: hidden;
+  }
+  .month-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--azure-teal), var(--azure-blue) 60%, var(--azure-red));
+    width: 0%;
+    transition: width 1.5s ease-out;
+  }
+  .month-marker {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: var(--azure-yellow);
+    box-shadow: 0 0 8px rgba(255, 185, 0, 0.6);
+  }
+  .month-marker::after {
+    content: attr(data-label);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%; transform: translateX(-50%);
+    font-size: 11px; color: var(--azure-yellow);
+    white-space: nowrap;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .month-legend {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    font-size: 13px; color: var(--text-md);
+  }
+  .month-legend .sw {
+    display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+    margin-right: 6px; vertical-align: middle;
+  }
+
+  /* Scene 7 · Guards / limits */
+  .guards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .guard {
+    padding: 18px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(160deg, rgba(30, 51, 94, 0.5), rgba(15, 31, 56, 0.4));
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .guard .shield {
+    font-size: 28px; margin-bottom: 8px;
+  }
+  .guard h4 { margin: 0 0 6px; color: var(--text-hi); }
+  .guard p { margin: 0; font-size: 13.5px; color: var(--text-md); }
+  .guard.stop { border-color: rgba(232, 17, 35, 0.4); }
+  .guard.stop::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 100% 0%, rgba(232, 17, 35, 0.18), transparent 55%);
+    pointer-events: none;
+  }
+
+  /* Scene 8 · Actions table */
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1.4fr;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .action-grid > div {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .action-grid > div:nth-child(-n+4) {
+    background: rgba(80, 230, 255, 0.08);
+    color: var(--text-hi);
+    font-weight: 700;
+    font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .action-grid > div:nth-last-child(-n+4) { border-bottom: none; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .badge.stop { background: rgba(232, 17, 35, 0.15); color: #ff8c95; }
+  .badge.go { background: rgba(0, 178, 148, 0.15); color: #7ff0d6; }
+
+  /* Scene 9 · Checklist */
+  .checklist { display: flex; flex-direction: column; gap: 12px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: linear-gradient(90deg, rgba(0, 178, 148, 0.08), transparent 40%);
+    transition: transform 0.25s;
+  }
+  .check-item:hover { transform: translateX(4px); border-color: var(--border-hi); }
+  .check-item .num {
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--azure-teal), var(--azure-blue));
+    display: grid; place-items: center;
+    color: white; font-weight: 800;
+  }
+  .check-item .body { flex: 1; }
+  .check-item h5 { margin: 0 0 4px; color: var(--text-hi); font-size: 15px; }
+  .check-item p { margin: 0; font-size: 13.5px; color: var(--text-md); }
+
+  /* Formula box */
+  .formula {
+    padding: 14px 18px;
+    border-radius: var(--radius-md);
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    color: var(--text-md);
+    margin: 16px 0;
+    line-height: 1.7;
+  }
+  .formula .hi { color: var(--azure-blue-light); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">Az</div>
+    <span>Azure SRE Agent · Billing Toolkit</span>
+  </div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="animated-explainer.html" class="active">Animated Explainer</a>
+    <a href="budget-calculator.html">Budget Calculator</a>
+    <a href="best-practices.html">Best Practices</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero fade-up">
+    <span class="eyebrow">🎬 Animated Explainer</span>
+    <h1>How Azure SRE Agent<br />billing actually works.</h1>
+    <p class="lead">
+      Step through nine short scenes — from what an AAU is, all the way to the guardrails that
+      keep your bill predictable. Use the arrows or the dots below to navigate.
+    </p>
+  </section>
+
+  <div class="stage" id="stage">
+
+    <!-- SCENE 1 -->
+    <div class="scene active" data-scene="1">
+      <span class="scene-num">1</span>
+      <h2>Meet the AAU · Azure Agent Unit</h2>
+      <p class="subtitle">The single currency Azure uses to bill agentic work.</p>
+
+      <div class="coin-stage">
+        <div class="coin">💠</div>
+        <div class="coin-facts">
+          <ul>
+            <li><strong class="hi">AAU</strong> = a standardized measure of agentic processing.</li>
+            <li>Used across <strong class="hi">all prebuilt Azure agents</strong> — not just SRE Agent.</li>
+            <li>Your monthly bill is <strong class="hi">always-on AAUs + active flow AAUs</strong>.</li>
+            <li>Azure sets the AAU rates and may update them as new models launch.</li>
+          </ul>
+          <span class="pill blue">Everything in this explainer is measured in AAUs.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 2 -->
+    <div class="scene" data-scene="2">
+      <span class="scene-num">2</span>
+      <h2>Always-on flow · the baseline hum</h2>
+      <p class="subtitle">A fixed cost per agent, per hour, from creation until deletion.</p>
+
+      <div class="meter-stage">
+        <div class="clock">
+          <div class="rate">
+            <div class="num">4</div>
+            <div class="unit">AAUs / agent-hour</div>
+          </div>
+        </div>
+        <div class="meter-facts">
+          <div class="row"><span class="k">Per hour</span><span class="v">4 AAUs</span></div>
+          <div class="row"><span class="k">Per day (24 h)</span><span class="v">96 AAUs</span></div>
+          <div class="row"><span class="k">Per 30-day month</span><span class="v">2,880 AAUs</span></div>
+          <div class="row"><span class="k">Stops when…</span><span class="v hi">agent deleted</span></div>
+          <p class="mt-16" style="font-size:13px;color:var(--text-lo);margin-bottom:0">
+            Always-on ≠ actively working. It's the price of the agent being <em>provisioned and
+            available</em>. Stopping the agent halts active flow but <strong class="hi">not</strong> always-on.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 3 -->
+    <div class="scene" data-scene="3">
+      <span class="scene-num">3</span>
+      <h2>Active flow · tokens become AAUs</h2>
+      <p class="subtitle">When your agent works, it burns tokens. Each of four token types meters separately.</p>
+
+      <div class="token-flow">
+        <div class="token-box">
+          <div class="head">Task fires</div>
+          <div class="body">Chat · Incident · Scheduled task · Trigger</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="token-box">
+          <div class="head">LLM Tokens</div>
+          <div class="body">Four kinds, metered separately</div>
+          <div class="token-list">
+            <span>🔵 <strong>Input</strong> — prompts, tool results, context</span>
+            <span>🟡 <strong>Output</strong> — model responses, reasoning</span>
+            <span>🟢 <strong>Cache read</strong> — from prompt cache</span>
+            <span>🟣 <strong>Cache write</strong> — into prompt cache</span>
+          </div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="token-box">
+          <div class="head">AAUs metered</div>
+          <div class="body">Rate per 1M tokens by model & type</div>
+        </div>
+      </div>
+
+      <div class="packets">
+        <div class="packet i"></div>
+        <div class="packet o"></div>
+        <div class="packet cr"></div>
+        <div class="packet cw"></div>
+      </div>
+
+      <p class="mt-16" style="font-size:13px;color:var(--text-lo)">
+        Only <strong class="hi">processing time</strong> counts. If the agent asks a question and
+        waits for your approval, that waiting is <strong class="hi">not billed</strong>.
+      </p>
+    </div>
+
+    <!-- SCENE 4 -->
+    <div class="scene" data-scene="4">
+      <span class="scene-num">4</span>
+      <h2>Rate card · not all models cost the same</h2>
+      <p class="subtitle">AAUs consumed per 1 million tokens. Configure the provider at the agent level.</p>
+
+      <div class="rate-grid">
+        <div class="rate-card">
+          <h4>Claude Opus 4.6</h4>
+          <div class="rate-row"><span class="k">Input</span><span class="v">100 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Output</span><span class="v">500 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Cache read</span><span class="v">10 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Cache write</span><span class="v">125 AAU / 1M</span></div>
+          <p class="mt-8" style="margin-bottom:0;font-size:12.5px;color:var(--text-lo)">Deep reasoning · often fewer steps for complex incidents</p>
+        </div>
+        <div class="rate-card">
+          <h4>GPT 5.3 Codex</h4>
+          <div class="rate-row"><span class="k">Input</span><span class="v">35 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Output</span><span class="v">280 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Cache read</span><span class="v">3.5 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Cache write</span><span class="v">0 AAU / 1M</span></div>
+          <p class="mt-8" style="margin-bottom:0;font-size:12.5px;color:var(--text-lo)">Cost-efficient for high-volume, simpler tasks</p>
+        </div>
+        <div class="rate-card">
+          <h4>GPT 5.2</h4>
+          <div class="rate-row"><span class="k">Input</span><span class="v">35 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Output</span><span class="v">280 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Cache read</span><span class="v">3.5 AAU / 1M</span></div>
+          <div class="rate-row"><span class="k">Cache write</span><span class="v">0 AAU / 1M</span></div>
+          <p class="mt-8" style="margin-bottom:0;font-size:12.5px;color:var(--text-lo)">General-purpose, similar rates to Codex</p>
+        </div>
+      </div>
+
+      <div class="formula">
+        <span class="hi">Task AAUs</span> =
+        (input_M × input_rate) + (output_M × output_rate) +
+        (cache_read_M × cr_rate) + (cache_write_M × cw_rate)
+      </div>
+    </div>
+
+    <!-- SCENE 5 -->
+    <div class="scene" data-scene="5">
+      <span class="scene-num">5</span>
+      <h2>Task complexity drives cost</h2>
+      <p class="subtitle">Same rate card, very different AAU footprint. Example tasks on Claude Opus 4.6:</p>
+
+      <div class="task-bars" id="taskBars">
+        <div class="task-bar">
+          <div class="name">Quick question<small>“Show me recent alerts”</small></div>
+          <div class="bar"><div class="fill" data-pct="4"></div></div>
+          <div class="val">~3.8 AAU</div>
+        </div>
+        <div class="task-bar">
+          <div class="name">Incident investigation<small>Automated from Azure Monitor</small></div>
+          <div class="bar"><div class="fill" data-pct="41"></div></div>
+          <div class="val">~35.3 AAU</div>
+        </div>
+        <div class="task-bar">
+          <div class="name">Full remediation<small>“Diagnose &amp; fix the failing deploy”</small></div>
+          <div class="bar"><div class="fill" data-pct="100"></div></div>
+          <div class="val">~86.5 AAU</div>
+        </div>
+      </div>
+
+      <p class="mt-24" style="font-size:13.5px;color:var(--text-md)">
+        On GPT 5.3 Codex, the same tasks land at roughly <strong class="hi">1.3 · 11.7 · 30.1 AAU</strong>
+        — about a third the Opus rate. Model choice is the biggest lever after task complexity.
+      </p>
+    </div>
+
+    <!-- SCENE 6 -->
+    <div class="scene" data-scene="6">
+      <span class="scene-num">6</span>
+      <h2>The month-long journey</h2>
+      <p class="subtitle">Active flow AAU counter resets on the 1st of every calendar month.</p>
+
+      <div class="month-container">
+        <div class="month-legend">
+          <span><span class="sw" style="background:var(--azure-teal)"></span>Plenty left</span>
+          <span><span class="sw" style="background:var(--azure-blue)"></span>Steady burn</span>
+          <span><span class="sw" style="background:var(--azure-red)"></span>Near limit</span>
+          <span><span class="sw" style="background:var(--azure-yellow)"></span>Cap hit → active flow paused</span>
+        </div>
+
+        <div class="month-bar">
+          <div class="month-fill" id="monthFill"></div>
+          <div class="month-marker" data-label="Cap hit" style="left:85%"></div>
+        </div>
+
+        <p style="font-size:14px;color:var(--text-md);margin:8px 0 0">
+          Once your <strong class="hi">monthly AAU limit</strong> is exhausted, the agent becomes
+          <strong>unavailable for chat and actions</strong> until next month.
+          <strong class="hi">Always-on charges continue</strong> for the rest of the month unless you delete the agent.
+        </p>
+      </div>
+    </div>
+
+    <!-- SCENE 7 -->
+    <div class="scene" data-scene="7">
+      <span class="scene-num">7</span>
+      <h2>The guardrails · four levers to control spend</h2>
+      <p class="subtitle">Governance built into the SRE Agent portal and Azure Cost Management.</p>
+
+      <div class="guards">
+        <div class="guard">
+          <div class="shield">🎯</div>
+          <h4>Monthly AAU allocation</h4>
+          <p>Set a cap for <strong class="hi">active flow</strong>. Min 500, max 1,000,000 AAUs.
+             Change it in <em>Settings → Agent consumption → Change AAU allocation</em>.</p>
+        </div>
+        <div class="guard">
+          <div class="shield">🔀</div>
+          <h4>Model choice per agent</h4>
+          <p>Configure the provider at the <em>agent level</em>. Same task on GPT 5.3 Codex ≈ 1/3 the AAUs
+             of Claude Opus 4.6 — pick per workload.</p>
+        </div>
+        <div class="guard">
+          <div class="shield">🧠</div>
+          <h4>Response plans & context</h4>
+          <p>Filter incidents by severity/service so the agent only spends AAUs on what matters.
+             Add skills and knowledge so answers stay grounded and concise.</p>
+        </div>
+        <div class="guard stop">
+          <div class="shield">🛑</div>
+          <h4>Stop or delete</h4>
+          <p><strong>Stop</strong> pauses active flow but keeps always-on billing.
+             <strong>Delete</strong> stops all charges immediately — the only true kill switch.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 8 -->
+    <div class="scene" data-scene="8">
+      <span class="scene-num">8</span>
+      <h2>Action → billing impact</h2>
+      <p class="subtitle">What actually happens when you hit the limit, stop, or delete.</p>
+
+      <div class="action-grid">
+        <div>Action</div>
+        <div>Active flow</div>
+        <div>Always-on</div>
+        <div>Resumes next month?</div>
+
+        <div><strong class="hi">Hit monthly AAU cap</strong></div>
+        <div><span class="badge stop">Stops</span></div>
+        <div><span class="badge go">Still billed</span></div>
+        <div>Yes — resets automatically on the 1st.</div>
+
+        <div><strong class="hi">Stop the agent</strong></div>
+        <div><span class="badge stop">Stops</span></div>
+        <div><span class="badge go">Still billed</span></div>
+        <div>No — you must manually <em>Start</em> it again.</div>
+
+        <div><strong class="hi">Delete the agent</strong></div>
+        <div><span class="badge stop">Stops</span></div>
+        <div><span class="badge stop">Stops</span></div>
+        <div>No — you must create a new agent.</div>
+      </div>
+
+      <p class="mt-24" style="font-size:13.5px;color:var(--text-lo)">
+        Raising the AAU allocation above current consumption immediately unblocks the agent.
+        Lowering it takes effect <strong class="hi">next month</strong> — until then the agent runs
+        in always-on flow only.
+      </p>
+    </div>
+
+    <!-- SCENE 9 -->
+    <div class="scene" data-scene="9">
+      <span class="scene-num">9</span>
+      <h2>Your setup checklist ✅</h2>
+      <p class="subtitle">Nine minutes of configuration that prevent nine months of surprises.</p>
+
+      <div class="checklist">
+        <div class="check-item">
+          <div class="num">1</div>
+          <div class="body"><h5>Consolidate workloads under one agent</h5>
+            <p>One agent can monitor many resources within scope — fewer agents means fewer always-on charges (4 AAU/hr each).</p></div>
+        </div>
+        <div class="check-item">
+          <div class="num">2</div>
+          <div class="body"><h5>Pick the right model per agent</h5>
+            <p>Opus for deep incident RCA; GPT for high-volume scheduled checks. Compare results, switch anytime in <em>Settings → Basics</em>.</p></div>
+        </div>
+        <div class="check-item">
+          <div class="num">3</div>
+          <div class="body"><h5>Set a monthly AAU allocation</h5>
+            <p>Size it from your task mix (use the Budget Calculator). Add a 10–20% safety buffer.</p></div>
+        </div>
+        <div class="check-item">
+          <div class="num">4</div>
+          <div class="body"><h5>Filter incidents with response plans</h5>
+            <p>Only investigate alerts that match severity/service/keyword filters — kill AAU spend on noise.</p></div>
+        </div>
+        <div class="check-item">
+          <div class="num">5</div>
+          <div class="body"><h5>Add grounding context</h5>
+            <p>Skills, knowledge, and documents keep the agent concise. Persistent memory improves efficiency month over month.</p></div>
+        </div>
+        <div class="check-item">
+          <div class="num">6</div>
+          <div class="body"><h5>Test prompts in chat before automating</h5>
+            <p>A misconfigured automation runs repeatedly and wastes AAUs. Validate in the Playground first.</p></div>
+        </div>
+        <div class="check-item">
+          <div class="num">7</div>
+          <div class="body"><h5>Stop idle agents · delete unused ones</h5>
+            <p>Stop preserves config but keeps always-on billing. Delete when you no longer need the agent — it's the only way to zero out cost.</p></div>
+        </div>
+        <div class="check-item">
+          <div class="num">8</div>
+          <div class="body"><h5>Watch daily consumption charts</h5>
+            <p>Use <em>Settings → Agent consumption</em> for donut / stacked-bar / by-thread views. Spikes = investigate.</p></div>
+        </div>
+        <div class="check-item">
+          <div class="num">9</div>
+          <div class="body"><h5>Add Azure Cost Management alerts</h5>
+            <p>For multi-agent fleets, route SRE Agent costs into Cost Management and set budget alerts at the resource-group or subscription level.</p></div>
+        </div>
+      </div>
+
+      <p class="center mt-32" style="color:var(--text-lo)">
+        That's it — you understand Azure SRE Agent billing. 🎉<br />
+        <a href="budget-calculator.html">Try the Budget Calculator →</a>
+      </p>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button class="btn btn-ghost" id="prevBtn">← Previous</button>
+      <div class="scene-dots" id="dots"></div>
+      <button class="btn btn-primary" id="nextBtn">Next →</button>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Grounded in the official
+    <a href="https://learn.microsoft.com/en-us/azure/sre-agent/pricing-billing" target="_blank" rel="noopener">
+      Azure SRE Agent pricing &amp; billing documentation</a>. Rates and quotas may change — verify before making decisions.
+  </div>
+</main>
+
+<script>
+  const scenes = document.querySelectorAll('.scene');
+  const dotsRoot = document.getElementById('dots');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  let current = 0;
+
+  // Build dots
+  scenes.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', 'Go to scene ' + (i + 1));
+    b.addEventListener('click', () => go(i));
+    dotsRoot.appendChild(b);
+  });
+  const dotBtns = dotsRoot.querySelectorAll('button');
+
+  function go(i) {
+    if (i < 0 || i >= scenes.length) return;
+    scenes[current].classList.remove('active');
+    dotBtns[current].classList.remove('active');
+    current = i;
+    scenes[current].classList.add('active');
+    dotBtns[current].classList.add('active');
+    prevBtn.disabled = current === 0;
+    nextBtn.textContent = current === scenes.length - 1 ? 'Restart ↺' : 'Next →';
+    runSceneAnim(current);
+  }
+  function runSceneAnim(i) {
+    const scene = scenes[i];
+    // Scene 5: animate bars
+    if (scene.dataset.scene === '5') {
+      scene.querySelectorAll('.fill').forEach(f => {
+        f.style.width = '0%';
+        requestAnimationFrame(() => {
+          setTimeout(() => { f.style.width = f.dataset.pct + '%'; }, 100);
+        });
+      });
+    }
+    // Scene 6: fill month
+    if (scene.dataset.scene === '6') {
+      const f = document.getElementById('monthFill');
+      f.style.width = '0%';
+      setTimeout(() => { f.style.width = '85%'; }, 100);
+    }
+  }
+  prevBtn.addEventListener('click', () => go(current - 1));
+  nextBtn.addEventListener('click', () => {
+    if (current === scenes.length - 1) go(0);
+    else go(current + 1);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') nextBtn.click();
+    if (e.key === 'ArrowLeft') prevBtn.click();
+  });
+  // init
+  dotBtns[0].classList.add('active');
+  runSceneAnim(0);
+</script>
+
+</body>
+</html>
